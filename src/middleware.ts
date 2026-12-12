@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 
 const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'get-big-or-go-home-secret-key-super-secure-2026'
+  process.env.JWT_SECRET || 'default-dev-secret-key-replace-in-production'
 );
 
 const COOKIE_NAME = 'gym_auth_token';
