@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { signToken, getAuthCookieName, getAppBaseUrl, getGoogleRedirectUri } from '@/lib/auth';
 import { seedStarterBlocksForUser } from '@/lib/seed-user';
 
+export const dynamic = 'force-dynamic';
+
 interface GoogleUserInfo {
   id: string;
   email: string;

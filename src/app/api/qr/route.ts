@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 // Maximum allowed image size in bytes (2 MB)
 const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 
