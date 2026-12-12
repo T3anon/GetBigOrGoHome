@@ -14,6 +14,7 @@ model User {
   password          String?
   googleId          String?            @unique
   image             String?
+  qrCode            String?
   fitnessGoal       String?            @default("Build Muscle & Get Big")
   experienceLevel   String?            @default("Intermediate")
   weight            Float?             @default(185.0)

@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   PlayCircle,
   History,
+  QrCode,
   User as UserIcon,
   LogOut,
   LogIn,
@@ -30,6 +31,7 @@ export default function Navbar() {
     { name: 'Calendar', href: '/calendar', icon: Calendar },
     { name: 'Workout Tracker', href: '/workout', icon: PlayCircle },
     { name: 'History', href: '/history', icon: History },
+    { name: 'QR Code', href: '/qr', icon: QrCode },
   ];
 
   const isActive = (href: string) => {

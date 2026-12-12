@@ -7,6 +7,8 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  image?: string;
+  qrCode?: string;
   fitnessGoal?: string;
   experienceLevel?: string;
   weight?: number;

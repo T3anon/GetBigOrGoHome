@@ -11,8 +11,7 @@ const COOKIE_NAME = 'gym_auth_token';
 const PUBLIC_PATHS = [
   '/login',
   '/signup',
-  '/api/auth/login',
-  '/api/auth/signup',
+  '/api/auth',
 ];
 
 export async function middleware(request: NextRequest) {
@@ -40,11 +39,6 @@ export async function middleware(request: NextRequest) {
     } catch {
       isAuthenticated = false;
     }
-  }
-
-  // If user is already authenticated and visits login/signup, redirect to dashboard or calendar
-  if (isAuthenticated && (pathname === '/login' || pathname === '/signup')) {
-    return NextResponse.redirect(new URL('/', request.url));
   }
 
   // If user is not authenticated and attempts to access protected route

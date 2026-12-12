@@ -50,6 +50,7 @@ export async function getSessionUser() {
         email: true,
         name: true,
         image: true,
+        qrCode: true,
         googleId: true,
         fitnessGoal: true,
         experienceLevel: true,

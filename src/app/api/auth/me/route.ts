@@ -1,11 +1,20 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, getAuthCookieName } from '@/lib/auth';
 
 export async function GET() {
   try {
     const user = await getSessionUser();
     if (!user) {
-      return NextResponse.json({ authenticated: false, user: null });
+      const response = NextResponse.json({ authenticated: false, user: null });
+      // Clear cookie if user not found in database to clean up stale sessions
+      response.cookies.set({
+        name: getAuthCookieName(),
+        value: '',
+        httpOnly: true,
+        path: '/',
+        maxAge: 0,
+      });
+      return response;
     }
 
     return NextResponse.json({
