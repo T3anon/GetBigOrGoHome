@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String
+  password          String?
+  googleId          String?            @unique
+  image             String?
+  fitnessGoal       String?            @default("Build Muscle & Get Big")
+  experienceLevel   String?            @default("Intermediate")
+  weight            Float?             @default(185.0)
+  goalWeight        Float?             @default(180.0)
+  bio               String?            @default("Dedicated lifter. Get big or go home!")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  workoutBlocks     WorkoutBlock[]
+  scheduledWorkouts ScheduledWorkout[]
+  workoutLogs       WorkoutLog[]
+}
+
+model WorkoutBlock {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  description       String?
+  color             String             @default("emerald")
+  category          String             @default("Strength")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  exercises         BlockExercise[]
+  scheduledWorkouts ScheduledWorkout[]
+  workoutLogs       WorkoutLog[]
+}
+
+model BlockExercise {
+  id              String       @id @default(cuid())
+  blockId         String
+  block           WorkoutBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  name            String
+  order           Int          @default(0)
+  targetSets      Int          @default(3)
+  targetReps      Int          @default(10)
+  targetWeight    Float        @default(135.0)
+  weightUnit      String       @default("lbs")
+  restTimeSeconds Int?         @default(90)
+  notes           String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model ScheduledWorkout {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blockId       String
+  block         WorkoutBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  scheduledDate String       // Format: YYYY-MM-DD
+  status        String       @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, SKIPPED
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  logs          WorkoutLog[]
+}
+
+model WorkoutLog {
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blockId            String?
+  block              WorkoutBlock?     @relation(fields: [blockId], references: [id], onDelete: SetNull)
+  scheduledWorkoutId String?
+  scheduledWorkout   ScheduledWorkout? @relation(fields: [scheduledWorkoutId], references: [id], onDelete: SetNull)
+  blockName          String
+  startedAt          DateTime          @default(now())
+  completedAt        DateTime?
+  durationMinutes    Int?              @default(45)
+  status             String            @default("COMPLETED")
+  totalVolume        Float?            @default(0.0)
+  notes              String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  exerciseLogs       ExerciseLog[]
+}
+
+model ExerciseLog {
+  id           String      @id @default(cuid())
+  workoutLogId String
+  workoutLog   WorkoutLog  @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
+  exerciseName String
+  order        Int         @default(0)
+  notes        String?
+
+  setLogs      SetLog[]
+}
+
+model SetLog {
+  id            String      @id @default(cuid())
+  exerciseLogId String
+  exerciseLog   ExerciseLog @relation(fields: [exerciseLogId], references: [id], onDelete: Cascade)
+  setNumber     Int
+  targetReps    Int         @default(10)
+  targetWeight  Float       @default(135.0)
+  actualReps    Int         @default(10)
+  actualWeight  Float       @default(135.0)
+  completed     Boolean     @default(true)
+}
