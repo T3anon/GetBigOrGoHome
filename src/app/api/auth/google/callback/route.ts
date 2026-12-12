@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { signToken, getAuthCookieName } from '@/lib/auth';
+import { signToken, getAuthCookieName, getAppBaseUrl, getGoogleRedirectUri } from '@/lib/auth';
 import { seedStarterBlocksForUser } from '@/lib/seed-user';
 
 interface GoogleUserInfo {
@@ -15,9 +15,7 @@ interface GoogleUserInfo {
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
-  const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || url.host || 'localhost:3000';
-  const protocol = req.headers.get('x-forwarded-proto') || (url.protocol.replace(':', '')) || 'http';
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || `${protocol}://${host}`;
+  const appUrl = getAppBaseUrl(req);
 
   const code = url.searchParams.get('code');
   const errorParam = url.searchParams.get('error');
@@ -37,7 +35,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL('/login?error=google_not_configured', appUrl));
   }
 
-  const redirectUri = `${appUrl}/api/auth/google/callback`;
+  const redirectUri = getGoogleRedirectUri(req);
 
   try {
     // 1. Exchange authorization code for access token
