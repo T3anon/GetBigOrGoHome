@@ -100,6 +100,15 @@ function WorkoutContent() {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const todayFormatted = format(new Date(), 'EEEE, MMMM do, yyyy');
 
+  const debounceTimers = React.useRef<{ [key: number]: NodeJS.Timeout }>({});
+
+  useEffect(() => {
+    return () => {
+      // Clear all debounce timers on unmount
+      Object.values(debounceTimers.current).forEach((t) => clearTimeout(t));
+    };
+  }, []);
+
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/login');
@@ -128,18 +137,18 @@ function WorkoutContent() {
           blockName: s.blockName,
           blockCategory: s.blockCategory || 'General',
           blockColor: s.blockColor || '#ef4444',
-          status: sStatus || 'SCHEDULED',
-          workoutLogId: null,
-          autoSaveStatus: 'idle',
-          lastSavedTime: null,
-          notes: '',
+          status: s.status || sStatus || 'SCHEDULED',
+          workoutLogId: s.workoutLogId || null,
+          autoSaveStatus: s.workoutLogId ? 'saved' : 'idle',
+          lastSavedTime: s.lastSavedTime || null,
+          notes: s.notes || '',
           exercises: s.exercises.map((ex: any, idx: number) => ({
             ...ex,
-            isExpanded: idx === 0, // expand first exercise by default
+            isExpanded: idx === 0 || ex.sets.some((st: any) => st.completed), // expand first exercise or exercises with progress
             sets: ex.sets.map((setObj: any) => ({
               ...setObj,
-              actualReps: setObj.actualReps !== undefined ? setObj.actualReps : '',
-              actualWeight: setObj.actualWeight !== undefined ? setObj.actualWeight : '',
+              actualReps: setObj.actualReps !== undefined && setObj.actualReps !== null ? setObj.actualReps : '',
+              actualWeight: setObj.actualWeight !== undefined && setObj.actualWeight !== null ? setObj.actualWeight : '',
             })),
           })),
         };
@@ -273,6 +282,15 @@ function WorkoutContent() {
     });
   };
 
+  const triggerDebouncedAutoSave = (blockIdx: number, sessionToSave: BlockSession) => {
+    if (debounceTimers.current[blockIdx]) {
+      clearTimeout(debounceTimers.current[blockIdx]);
+    }
+    debounceTimers.current[blockIdx] = setTimeout(() => {
+      saveBlockProgress(blockIdx, sessionToSave, false);
+    }, 600);
+  };
+
   const handleSetChange = (
     blockIdx: number,
     exIdx: number,
@@ -291,6 +309,9 @@ function WorkoutContent() {
       updatedExercises[exIdx] = ex;
       targetSession.exercises = updatedExercises;
       updated[blockIdx] = targetSession;
+
+      triggerDebouncedAutoSave(blockIdx, targetSession);
+
       return updated;
     });
   };
@@ -377,6 +398,11 @@ function WorkoutContent() {
   };
 
   const toggleSetComplete = (blockIdx: number, exIdx: number, setIdx: number) => {
+    // Clear any pending debounced save for this block
+    if (debounceTimers.current[blockIdx]) {
+      clearTimeout(debounceTimers.current[blockIdx]);
+    }
+
     setBlockSessions((prev) => {
       const updated = [...prev];
       const targetSession = { ...updated[blockIdx] };
@@ -440,6 +466,9 @@ function WorkoutContent() {
       updatedExercises[exIdx] = ex;
       targetSession.exercises = updatedExercises;
       updated[blockIdx] = targetSession;
+
+      saveBlockProgress(blockIdx, targetSession, false);
+
       return updated;
     });
   };
@@ -457,6 +486,9 @@ function WorkoutContent() {
       updatedExercises[exIdx] = ex;
       targetSession.exercises = updatedExercises;
       updated[blockIdx] = targetSession;
+
+      saveBlockProgress(blockIdx, targetSession, false);
+
       return updated;
     });
   };
@@ -465,7 +497,9 @@ function WorkoutContent() {
     setBlockSessions((prev) => {
       const updated = [...prev];
       if (updated[blockIdx]) {
-        updated[blockIdx] = { ...updated[blockIdx], notes: value };
+        const targetSession = { ...updated[blockIdx], notes: value };
+        updated[blockIdx] = targetSession;
+        triggerDebouncedAutoSave(blockIdx, targetSession);
       }
       return updated;
     });

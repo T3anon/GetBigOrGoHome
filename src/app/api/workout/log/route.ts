@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
@@ -70,6 +72,72 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (!workoutLog && scheduledWorkoutId) {
+      // Check if a workoutLog already exists for this scheduled workout
+      const existingByScheduled = await prisma.workoutLog.findFirst({
+        where: { scheduledWorkoutId, userId: user.id },
+        orderBy: { updatedAt: 'desc' },
+      });
+
+      if (existingByScheduled) {
+        await prisma.exerciseLog.deleteMany({
+          where: { workoutLogId: existingByScheduled.id },
+        });
+
+        workoutLog = await prisma.workoutLog.update({
+          where: { id: existingByScheduled.id },
+          data: {
+            blockId: blockId || existingByScheduled.blockId,
+            blockName: blockName || existingByScheduled.blockName,
+            completedAt: status === 'COMPLETED' ? new Date() : existingByScheduled.completedAt,
+            durationMinutes: parseInt(durationMinutes) || existingByScheduled.durationMinutes,
+            status: status || existingByScheduled.status,
+            totalVolume,
+            notes: notes !== undefined ? notes.trim() : existingByScheduled.notes,
+          },
+        });
+      }
+    }
+
+    if (!workoutLog && blockId) {
+      // Check if a workoutLog already exists from today for this block
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date();
+      endOfDay.setHours(23, 59, 59, 999);
+
+      const existingToday = await prisma.workoutLog.findFirst({
+        where: {
+          userId: user.id,
+          blockId: blockId,
+          createdAt: {
+            gte: startOfDay,
+            lte: endOfDay,
+          },
+        },
+        orderBy: { updatedAt: 'desc' },
+      });
+
+      if (existingToday) {
+        await prisma.exerciseLog.deleteMany({
+          where: { workoutLogId: existingToday.id },
+        });
+
+        workoutLog = await prisma.workoutLog.update({
+          where: { id: existingToday.id },
+          data: {
+            scheduledWorkoutId: scheduledWorkoutId || existingToday.scheduledWorkoutId,
+            blockName: blockName || existingToday.blockName,
+            completedAt: status === 'COMPLETED' ? new Date() : existingToday.completedAt,
+            durationMinutes: parseInt(durationMinutes) || existingToday.durationMinutes,
+            status: status || existingToday.status,
+            totalVolume,
+            notes: notes !== undefined ? notes.trim() : existingToday.notes,
+          },
+        });
+      }
+    }
+
     if (!workoutLog) {
       workoutLog = await prisma.workoutLog.create({
         data: {
@@ -102,11 +170,12 @@ export async function POST(req: NextRequest) {
         if (Array.isArray(ex.sets)) {
           for (let sIdx = 0; sIdx < ex.sets.length; sIdx++) {
             const s = ex.sets[sIdx];
+            const isCompleted = s.completed !== undefined ? Boolean(s.completed) : false;
             const enteredReps = parseInt(s.actualReps);
-            const reps = !isNaN(enteredReps) ? enteredReps : (s.prevReps ? parseInt(s.prevReps) : 0);
+            const reps = !isNaN(enteredReps) ? enteredReps : (isCompleted && s.prevReps ? parseInt(s.prevReps) : 0);
 
             const enteredWeight = parseFloat(s.actualWeight);
-            const weight = !isNaN(enteredWeight) ? enteredWeight : (s.prevWeight ? parseFloat(s.prevWeight) : 0);
+            const weight = !isNaN(enteredWeight) ? enteredWeight : (isCompleted && s.prevWeight ? parseFloat(s.prevWeight) : 0);
 
             await prisma.setLog.create({
               data: {
@@ -116,7 +185,7 @@ export async function POST(req: NextRequest) {
                 targetWeight: weight || 0,
                 actualReps: reps,
                 actualWeight: weight,
-                completed: s.completed !== undefined ? Boolean(s.completed) : true,
+                completed: isCompleted,
               },
             });
           }
@@ -125,11 +194,14 @@ export async function POST(req: NextRequest) {
     }
 
     // If marked completed and there was a scheduled workout, mark it as COMPLETED
-    if (status === 'COMPLETED' && scheduledWorkoutId) {
-      await prisma.scheduledWorkout.update({
-        where: { id: scheduledWorkoutId },
-        data: { status: 'COMPLETED' },
-      });
+    if (status === 'COMPLETED' && (scheduledWorkoutId || workoutLog.scheduledWorkoutId)) {
+      const sId = scheduledWorkoutId || workoutLog.scheduledWorkoutId;
+      if (sId) {
+        await prisma.scheduledWorkout.update({
+          where: { id: sId },
+          data: { status: 'COMPLETED' },
+        });
+      }
     }
 
     const fullLog = await prisma.workoutLog.findUnique({
