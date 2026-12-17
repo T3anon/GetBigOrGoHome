@@ -15,6 +15,7 @@ import {
   Dumbbell,
   X,
   Layers,
+  History,
 } from 'lucide-react';
 import {
   format,
@@ -73,7 +74,7 @@ function CalendarContent() {
   const preselectBlockId = searchParams.get('scheduleBlock');
 
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [view, setView] = useState<CalendarView>('month');
+  const [view, setView] = useState<CalendarView>('week');
 
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [scheduledWorkouts, setScheduledWorkouts] = useState<ScheduledWorkout[]>([]);
@@ -339,7 +340,40 @@ function CalendarContent() {
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
+
+          {/* Go to History Quick Button */}
+          <Link
+            href="/history"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-red-500/40 text-xs font-bold uppercase text-zinc-300 hover:text-white hover:bg-zinc-800 transition-all shadow-sm group"
+          >
+            <History className="w-4 h-4 text-red-500 group-hover:scale-110 transition-transform" />
+            <span>Go to History</span>
+          </Link>
         </div>
+      </div>
+
+      {/* Go to History Banner Box */}
+      <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm hover:border-zinc-700 transition-colors">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-red-500 flex-shrink-0">
+            <History className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              Workout History
+            </h3>
+            <p className="text-xs text-zinc-400">
+              View, edit, and manage all your past completed workouts, sets, and weights.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/history"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-zinc-950 hover:bg-red-600 text-zinc-200 hover:text-white border border-zinc-800 hover:border-red-500 transition-all shrink-0 shadow-sm"
+        >
+          <History className="w-4 h-4 text-red-400 group-hover:text-white" />
+          Go to History
+        </Link>
       </div>
 
       {/* Draggable Workout Blocks Palette */}

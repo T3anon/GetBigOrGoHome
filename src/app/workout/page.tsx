@@ -727,11 +727,11 @@ function WorkoutContent() {
                               <div className="space-y-2">
                                 {ex.sets.map((s, setIdx) => {
                                   const weightPlaceholder = s.prevWeight !== null && s.prevWeight !== undefined
-                                    ? `Weight (prev ${s.prevWeight})`
-                                    : 'Weight (lbs)';
+                                    ? `(${s.prevWeight})`
+                                    : 'Weight';
 
                                   const repsPlaceholder = s.prevReps !== null && s.prevReps !== undefined
-                                    ? `Reps (prev ${s.prevReps})`
+                                    ? `(${s.prevReps})`
                                     : 'Reps';
 
                                   return (
@@ -759,7 +759,7 @@ function WorkoutContent() {
                                           onChange={(e) =>
                                             handleSetChange(blockIdx, exIdx, setIdx, 'actualWeight', e.target.value)
                                           }
-                                          className="w-full max-w-[140px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-center text-xs font-mono text-white placeholder:text-zinc-500 placeholder:text-[11px] focus:outline-none focus:border-red-500"
+                                          className="w-full max-w-[140px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-center text-xs font-mono text-white placeholder:text-zinc-500 placeholder:text-xs focus:outline-none focus:border-red-500"
                                         />
                                       </div>
 
@@ -773,7 +773,7 @@ function WorkoutContent() {
                                           onChange={(e) =>
                                             handleSetChange(blockIdx, exIdx, setIdx, 'actualReps', e.target.value)
                                           }
-                                          className="w-full max-w-[140px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-center text-xs font-mono text-white placeholder:text-zinc-500 placeholder:text-[11px] focus:outline-none focus:border-red-500"
+                                          className="w-full max-w-[140px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-center text-xs font-mono text-white placeholder:text-zinc-500 placeholder:text-xs focus:outline-none focus:border-red-500"
                                         />
                                       </div>
 

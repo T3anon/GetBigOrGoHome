@@ -48,7 +48,18 @@ export async function GET(req: NextRequest) {
 
     // Also fetch completed workout logs within this range (history)
     const logs = await prisma.workoutLog.findMany({
-      where: { userId: user.id },
+      where: {
+        userId: user.id,
+        exerciseLogs: {
+          some: {
+            setLogs: {
+              some: {
+                completed: true,
+              },
+            },
+          },
+        },
+      },
       include: {
         exerciseLogs: {
           include: {

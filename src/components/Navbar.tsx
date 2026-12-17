@@ -30,7 +30,6 @@ export default function Navbar() {
     { name: 'Workout Blocks', href: '/blocks', icon: LayoutGrid },
     { name: 'Calendar', href: '/calendar', icon: Calendar },
     { name: 'Workout Tracker', href: '/workout', icon: PlayCircle },
-    { name: 'History', href: '/history', icon: History },
     { name: 'QR Code', href: '/qr', icon: QrCode },
   ];
 

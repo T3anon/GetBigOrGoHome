@@ -107,17 +107,25 @@ export async function POST(req: NextRequest) {
     // Build exercise states with previous historical hints and any existing logged sets
     const exercisesWithData = await Promise.all(
       block.exercises.map(async (ex, exIndex) => {
-        // Find most recent completed workout log (excluding the current one) to get previous weights/reps placeholders
+        // Find most recent exercise log (excluding current session's log) that has completed or logged sets
         const prevExerciseLog = await prisma.exerciseLog.findFirst({
           where: {
             exerciseName: {
-              equals: ex.name,
+              equals: ex.name.trim(),
               mode: 'insensitive',
             },
             workoutLog: {
               userId: user.id,
-              status: 'COMPLETED',
               ...(existingLog ? { id: { not: existingLog.id } } : {}),
+            },
+            setLogs: {
+              some: {
+                OR: [
+                  { completed: true },
+                  { actualReps: { gt: 0 } },
+                  { actualWeight: { gt: 0 } },
+                ],
+              },
             },
           },
           include: {
@@ -128,12 +136,14 @@ export async function POST(req: NextRequest) {
           },
           orderBy: {
             workoutLog: {
-              completedAt: 'desc',
+              createdAt: 'desc',
             },
           },
         });
 
-        const prevSets = prevExerciseLog?.setLogs || [];
+        const prevSets = (prevExerciseLog?.setLogs || []).filter(
+          (s) => s.completed || s.actualReps > 0 || s.actualWeight > 0
+        );
 
         // Check if existingLog has logs for this exercise (by name or by order)
         const matchingExistingExLog = existingLog?.exerciseLogs.find(
@@ -146,8 +156,18 @@ export async function POST(req: NextRequest) {
           // Reconstruct sets from existing log
           sets = matchingExistingExLog.setLogs.map((setLog, sIndex) => {
             const prevSet = prevSets[sIndex] || prevSets[prevSets.length - 1];
-            const prevWeight = prevSet && prevSet.actualWeight > 0 ? prevSet.actualWeight : null;
-            const prevReps = prevSet && prevSet.actualReps > 0 ? prevSet.actualReps : null;
+            const prevWeight =
+              prevSet && prevSet.actualWeight > 0
+                ? prevSet.actualWeight
+                : prevSet && prevSet.targetWeight > 0
+                ? prevSet.targetWeight
+                : null;
+            const prevReps =
+              prevSet && prevSet.actualReps > 0
+                ? prevSet.actualReps
+                : prevSet && prevSet.targetReps > 0
+                ? prevSet.targetReps
+                : null;
 
             // If the set was completed or had entered values, preserve them
             let actualReps: string | number = '';
@@ -183,8 +203,18 @@ export async function POST(req: NextRequest) {
           if (sets.length < targetSetsCount) {
             for (let i = sets.length; i < targetSetsCount; i++) {
               const prevSet = prevSets[i] || prevSets[prevSets.length - 1];
-              const prevWeight = prevSet && prevSet.actualWeight > 0 ? prevSet.actualWeight : null;
-              const prevReps = prevSet && prevSet.actualReps > 0 ? prevSet.actualReps : null;
+              const prevWeight =
+                prevSet && prevSet.actualWeight > 0
+                  ? prevSet.actualWeight
+                  : prevSet && prevSet.targetWeight > 0
+                  ? prevSet.targetWeight
+                  : null;
+              const prevReps =
+                prevSet && prevSet.actualReps > 0
+                  ? prevSet.actualReps
+                  : prevSet && prevSet.targetReps > 0
+                  ? prevSet.targetReps
+                  : null;
 
               sets.push({
                 setNumber: i + 1,
@@ -202,8 +232,18 @@ export async function POST(req: NextRequest) {
           // Fresh template sets
           sets = Array.from({ length: ex.targetSets || 3 }, (_, index) => {
             const prevSet = prevSets[index] || prevSets[prevSets.length - 1];
-            const prevWeight = prevSet && prevSet.actualWeight > 0 ? prevSet.actualWeight : null;
-            const prevReps = prevSet && prevSet.actualReps > 0 ? prevSet.actualReps : null;
+            const prevWeight =
+              prevSet && prevSet.actualWeight > 0
+                ? prevSet.actualWeight
+                : prevSet && prevSet.targetWeight > 0
+                ? prevSet.targetWeight
+                : null;
+            const prevReps =
+              prevSet && prevSet.actualReps > 0
+                ? prevSet.actualReps
+                : prevSet && prevSet.targetReps > 0
+                ? prevSet.targetReps
+                : null;
 
             return {
               setNumber: index + 1,
